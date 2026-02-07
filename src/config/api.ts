@@ -4,8 +4,8 @@
  * Replaced Firebase Cloud Functions with standalone Python FastAPI backend on Render.
  */
 
-// Production Firebase Function URL (Same-Origin)
-export const GENERATE_RESUME_ENDPOINT = "/processResume";
+// Production Cloudflare Worker URL
+export const GENERATE_RESUME_ENDPOINT = "https://resume-builder-api.tanmay-mandape.workers.dev";
 
 export const IS_DEVELOPMENT = import.meta.env.DEV;
 

@@ -1,8 +1,4 @@
 {
-  "functions": {
-    "source": "functions",
-    "runtime": "nodejs16"
-  },
   "hosting": {
     "public": "dist",
     "ignore": [
@@ -11,10 +7,6 @@
       "**/node_modules/**"
     ],
     "rewrites": [
-      {
-        "source": "/processResume",
-        "function": "processResume"
-      },
       {
         "source": "**",
         "destination": "/index.html"
