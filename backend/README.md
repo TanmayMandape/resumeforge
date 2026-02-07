@@ -46,4 +46,4 @@ The API will be available at `http://localhost:8000`.
 ## Deployment (Render/Railway/Fly.io)
 
 1. **Build Command**: `pip install -r backend/requirements.txt`
-2. **Start Command**: `python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
+2. **Start Command**: `uvicorn backend.main:app --host 0.0.0.0 --port 10000`

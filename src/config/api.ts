@@ -1,95 +1,25 @@
 /**
  * API Configuration
  * 
- * This file manages the API endpoint configuration for the ATS Resume Generator.
- * Switch between local development (Firebase Emulator) and production (Firebase Hosting).
+ * Replaced Firebase Cloud Functions with standalone Python FastAPI backend on Render.
  */
 
-// =====================================================
-// ENVIRONMENT CONFIGURATION
-// =====================================================
+// Production Render Backend URL
+// Replace with your actual Render deployment URL if different
+export const API_URL = "https://ats-creator-backend.onrender.com/process-resume";
 
-/**
- * Set to 'development' for local Firebase Emulator
- * Set to 'production' for deployed Firebase Functions
- * 
- * For local development:
- * 1. Run: cd functions && firebase emulators:start --only functions
- * 2. Keep ENVIRONMENT as 'development'
- * 
- * For production:
- * 1. Deploy: firebase deploy --only functions
- * 2. Change ENVIRONMENT to 'production'
- * 3. Update FIREBASE_PROJECT_ID with your actual project ID
- */
-const ENVIRONMENT: 'development' | 'production' = 'development';
+// Fallback for local development if needed
+export const LOCAL_API_URL = "http://localhost:8000/process-resume";
 
-// =====================================================
-// PROJECT CONFIGURATION
-// =====================================================
+export const IS_DEVELOPMENT = import.meta.env.DEV;
 
-/**
- * Your Firebase Project ID
- * Update this with your actual Firebase project ID from Firebase Console
- */
-const FIREBASE_PROJECT_ID = 'ats-resume-generator';
+export const GENERATE_RESUME_ENDPOINT = IS_DEVELOPMENT ? LOCAL_API_URL : API_URL;
 
-/**
- * Firebase Functions Region
- * Default: us-central1 (as specified in backend)
- */
-const FIREBASE_REGION = 'us-central1';
-
-// =====================================================
-// ENDPOINT URLS
-// =====================================================
-
-/**
- * Local development endpoint (Firebase Emulator)
- * Default emulator port is 5002
- */
-const LOCAL_ENDPOINT = `http://localhost:5002/${FIREBASE_PROJECT_ID}/${FIREBASE_REGION}`;
-
-/**
- * Production endpoint (Deployed Firebase Functions)
- */
-const PRODUCTION_ENDPOINT = `https://${FIREBASE_REGION}-${FIREBASE_PROJECT_ID}.cloudfunctions.net`;
-
-// =====================================================
-// EXPORTED CONFIGURATION
-// =====================================================
-
-/**
- * Current API base URL based on environment
- */
-export const API_BASE_URL = ENVIRONMENT === 'development' ? LOCAL_ENDPOINT : PRODUCTION_ENDPOINT;
-
-/**
- * Full endpoint for resume generation
- */
-export const GENERATE_RESUME_ENDPOINT = `${API_BASE_URL}/processResumeRequest`;
-
-/**
- * Health check endpoint
- */
-export const HEALTH_CHECK_ENDPOINT = `${API_BASE_URL}/healthCheck`;
-
-/**
- * Current environment
- */
-export const IS_DEVELOPMENT = ENVIRONMENT === 'development';
-
-/**
- * Request timeout in milliseconds
- */
-export const REQUEST_TIMEOUT = 30000; // 30 seconds
+export const REQUEST_TIMEOUT = 60000; // 60 seconds (Render free tier may need more time to spin up)
 
 export default {
-    API_BASE_URL,
+    API_URL,
     GENERATE_RESUME_ENDPOINT,
-    HEALTH_CHECK_ENDPOINT,
     IS_DEVELOPMENT,
-    REQUEST_TIMEOUT,
-    FIREBASE_PROJECT_ID,
-    FIREBASE_REGION
+    REQUEST_TIMEOUT
 };
