@@ -1,0 +1,156 @@
+/* 
+ * ATS-Friendly Professional Resume Styles
+ * Optimized for Print / PDF
+ */
+
+/* Reset & Base */
+.resume-container {
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.5;
+    color: #000;
+    max-width: 210mm;
+    /* A4 width */
+    margin: 0 auto;
+    background: white;
+    box-sizing: border-box;
+}
+
+/* Print Enhancements */
+@media print {
+    body {
+        margin: 0;
+        padding: 0;
+        background: white;
+    }
+
+    .resume-container {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0.5in;
+        /* Standard safe margin */
+        box-shadow: none;
+    }
+
+    /* Hide everything else when printing from main window (if ever needed) */
+    body>*:not(.resume-container) {
+        display: none;
+    }
+}
+
+/* Typography & Layout */
+.resume-header {
+    margin-bottom: 1.5rem;
+    border-bottom: none;
+    /* User asked for no box, clean spacing */
+}
+
+.resume-name {
+    font-size: 24pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    margin: 0 0 0.25rem 0;
+    line-height: 1.2;
+}
+
+.resume-role {
+    font-size: 14pt;
+    font-weight: normal;
+    color: #444;
+    margin: 0 0 0.75rem 0;
+}
+
+.resume-summary {
+    font-size: 10pt;
+    text-align: justify;
+    margin: 0;
+    line-height: 1.4;
+}
+
+.resume-section {
+    margin-bottom: 1.25rem;
+}
+
+.resume-section-title {
+    font-size: 11pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid #000;
+    /* Thin horizontal divider */
+    margin: 0 0 0.75rem 0;
+    padding-bottom: 0.25rem;
+}
+
+/* Skills Section */
+.resume-skills-category {
+    font-weight: bold;
+    margin-right: 0.5rem;
+}
+
+.resume-skills-list {
+    margin: 0 0 0.5rem 0;
+    font-size: 10.5pt;
+}
+
+/* Experience & Projects */
+.resume-item {
+    margin-bottom: 1rem;
+}
+
+.resume-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.25rem;
+}
+
+.resume-item-title {
+    font-weight: bold;
+    font-size: 11pt;
+}
+
+.resume-item-date {
+    font-size: 10pt;
+    font-weight: normal;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.resume-item-subtitle {
+    font-style: italic;
+    font-size: 10.5pt;
+    color: #333;
+    margin: 0 0 0.25rem 0;
+    display: block;
+}
+
+.resume-tech-stack {
+    font-style: italic;
+    font-size: 10pt;
+    color: #444;
+    margin: 0 0 0.25rem 0;
+    display: block;
+}
+
+.resume-bullets {
+    margin: 0.25rem 0 0 1.2rem;
+    /* Indentation */
+    padding: 0;
+    font-size: 10.5pt;
+}
+
+.resume-bullets li {
+    margin-bottom: 0.15rem;
+    padding-left: 0.25rem;
+}
+
+/* Education */
+.resume-education-item {
+    margin-bottom: 0.75rem;
+}
+
+/* Utilities */
+.text-right {
+    text-align: right;
+}

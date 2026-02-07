@@ -1,0 +1,9 @@
+{
+  "projects": {
+    "default": "resumeforge-14301",
+    "hosting": "resumeforge-co",
+    "core": "resumeforge-co"
+  },
+  "targets": {},
+  "etags": {}
+}

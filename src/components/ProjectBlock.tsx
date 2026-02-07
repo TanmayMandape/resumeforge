@@ -1,0 +1,81 @@
+// Paste your ProjectBlock code here
+import { Trash2 } from 'lucide-react';
+import { Project } from '../types';
+import TagInput from './TagInput';
+
+interface ProjectBlockProps {
+    project: Project;
+    onChange: (project: Project) => void;
+    onRemove: () => void;
+}
+
+export default function ProjectBlock({ project, onChange, onRemove }: ProjectBlockProps) {
+    return (
+        <div className="border border-gray-200 rounded p-4 bg-gray-50">
+            <div className="flex justify-between items-start mb-4">
+                <h4 className="text-sm font-medium text-gray-700">Project Entry</h4>
+                <button
+                    type="button"
+                    onClick={onRemove}
+                    className="text-gray-400 hover:text-gray-600"
+                >
+                    <Trash2 size={18} />
+                </button>
+            </div>
+
+            <div className="space-y-4">
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Project Name <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                        type="text"
+                        value={project.name}
+                        onChange={(e) => onChange({ ...project, name: e.target.value })}
+                        placeholder="E-commerce Platform"
+                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-gray-400"
+                        required
+                    />
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Short Description <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                        type="text"
+                        value={project.description}
+                        onChange={(e) => onChange({ ...project, description: e.target.value })}
+                        placeholder="Full-stack web application for online shopping"
+                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-gray-400"
+                        required
+                    />
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Tech Stack <span className="text-red-500">*</span>
+                    </label>
+                    <TagInput
+                        tags={project.techStack}
+                        onChange={(techStack) => onChange({ ...project, techStack })}
+                        placeholder="React, Node.js, MongoDB"
+                    />
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Highlights (one per line, include metrics)
+                    </label>
+                    <textarea
+                        value={project.highlights}
+                        onChange={(e) => onChange({ ...project, highlights: e.target.value })}
+                        placeholder="Improved page load time by 40%&#10;Implemented secure payment gateway&#10;Designed responsive UI for mobile devices"
+                        rows={4}
+                        className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-gray-400 resize-none"
+                    />
+                </div>
+            </div>
+        </div>
+    );
+}

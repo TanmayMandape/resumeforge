@@ -1,0 +1,101 @@
+{
+    "bannedPhrases": [
+        "responsible for",
+        "duties included",
+        "helped with",
+        "worked on",
+        "assisted in",
+        "was involved in",
+        "participated in various",
+        "helped to",
+        "was responsible",
+        "in charge of",
+        "tasked with",
+        "dealt with",
+        "handled various",
+        "did various",
+        "references available",
+        "curriculum vitae",
+        "please contact",
+        "salary negotiable",
+        "willing to relocate"
+    ],
+    "bulletRules": {
+        "minLength": 40,
+        "maxLength": 150,
+        "mustStartWithVerb": true,
+        "preferMetrics": true,
+        "maxBulletsPerSection": 5,
+        "minBulletsPerSection": 2
+    },
+    "keywordRules": {
+        "minPrimaryKeywords": 3,
+        "minSecondaryKeywords": 2,
+        "optimalDensity": {
+            "min": 0.02,
+            "max": 0.05
+        }
+    },
+    "formatRules": {
+        "bannedCharacters": [
+            "★",
+            "●",
+            "♦",
+            "→",
+            "►",
+            "◆",
+            "■",
+            "□",
+            "✓",
+            "✗",
+            "☆",
+            "❖",
+            "♣",
+            "♠"
+        ],
+        "maxSectionTitleLength": 30,
+        "preferredDateFormats": [
+            "MMM YYYY",
+            "MM/YYYY",
+            "YYYY"
+        ],
+        "avoidAllCaps": true,
+        "avoidUnderlines": true
+    },
+    "sectionRules": {
+        "requiredSections": [
+            "skills",
+            "education"
+        ],
+        "optionalSections": [
+            "projects",
+            "experience",
+            "certifications",
+            "achievements"
+        ],
+        "maxSections": 6
+    },
+    "scoring": {
+        "actionVerbStart": 15,
+        "noBannedPhrases": 20,
+        "properBulletLength": 15,
+        "hasMetrics": 15,
+        "keywordMatch": 20,
+        "noSpecialChars": 10,
+        "properStructure": 5,
+        "passingScore": 70
+    },
+    "metricsPatterns": [
+        "\\d+%",
+        "\\d+x",
+        "\\$\\d+",
+        "\\d+ users",
+        "\\d+ customers",
+        "\\d+ team",
+        "\\d+ projects",
+        "\\d+ hours",
+        "\\d+ days",
+        "\\d+K",
+        "\\d+M"
+    ]
+}
