@@ -33,7 +33,13 @@ export interface Experience {
 }
 
 export interface ResumeFormData {
+    fullName: string;
     targetRole: string;
+    location: string;
+    phone: string;
+    email: string;
+    linkedin: string;
+    portfolio: string;
     experienceLevel: string;
     skills: string[];
     education: Education[];
@@ -168,4 +174,10 @@ export interface GeneratedResume {
     sections?: ResumeSection[];
     keywordsMatched?: KeywordsMatched;
     processingTime?: string;
+}
+
+declare global {
+    interface Window {
+        Razorpay: any;
+    }
 }

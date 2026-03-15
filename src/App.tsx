@@ -10,12 +10,15 @@
  * - Routing between form, loading, and results views
  */
 
-import { useState, FormEvent } from 'react';
-import { Plus, AlertTriangle } from 'lucide-react';
+import { useEffect, useState, FormEvent } from 'react';
+import { Plus, AlertTriangle, LogOut, Sparkles, RefreshCw } from 'lucide-react';
 import { ResumeFormData, Education, Project, Experience, GeneratedResume } from './types';
 import { generateResume, validateFormData } from './services/resumeApi';
-import { IS_DEVELOPMENT } from './config/api';
-import TagInput from './components/TagInput';
+import { rewriteBullets } from './services/aiService';
+import { checkPremiumStatus } from './services/premiumService';
+import { auth } from './firebase';
+import { onAuthStateChanged, signOut, User } from 'firebase/auth';
+import SkillSelector from './components/SkillSelector';
 import EducationBlock from './components/EducationBlock';
 import ProjectBlock from './components/ProjectBlock';
 import ExperienceBlock from './components/ExperienceBlock';
@@ -23,6 +26,7 @@ import HeroSection from './components/HeroSection';
 import LoadingStateComponent from './components/LoadingState';
 import ResultsSection from './components/ResultsSection';
 import FeatureHighlights from './components/FeatureHighlights';
+import Login from './components/Login';
 
 // Loading state type for the multi-step loading animation
 type LoadingPhase = 'parsing' | 'extracting' | 'generating' | 'applying' | null;
@@ -34,7 +38,13 @@ function App() {
 
     // Form data state
     const [formData, setFormData] = useState<ResumeFormData>({
+        fullName: '',
         targetRole: '',
+        location: '',
+        phone: '',
+        email: '',
+        linkedin: '',
+        portfolio: '',
         experienceLevel: 'Student',
         skills: [],
         education: [{
@@ -54,9 +64,81 @@ function App() {
     const [result, setResult] = useState<GeneratedResume | null>(null);
     const [showForm, setShowForm] = useState(true);
 
+    // Auth state
+    const [user, setUser] = useState<User | null>(null);
+    const [authLoading, setAuthLoading] = useState(true);
+
     // Error state
     const [formErrors, setFormErrors] = useState<string[]>([]);
     const [apiError, setApiError] = useState<string | null>(null);
+
+    // AI Rewriting state
+    const [isRewritingJobDescription, setIsRewritingJobDescription] = useState(false);
+
+    // Premium state
+    const [isPremiumUser, setIsPremiumUser] = useState(false);
+
+    // =====================================================
+    // AUTHENTICATION SESSION
+    // =====================================================
+
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+            setUser(currentUser);
+            setAuthLoading(false);
+            if (currentUser && currentUser.email) {
+                // Check premium status from backend
+                const premium = await checkPremiumStatus(currentUser.email);
+                setIsPremiumUser(premium);
+            } else {
+                setIsPremiumUser(false);
+            }
+        });
+        return () => unsubscribe();
+    }, []);
+
+    const handleSignOut = () => signOut(auth);
+
+    const handlePremiumUnlock = async () => {
+        // Set immediately for instant UI response
+        setIsPremiumUser(true);
+        // Re-verify from backend to confirm persistence
+        if (user?.email) {
+            const verified = await checkPremiumStatus(user.email);
+            setIsPremiumUser(verified);
+        }
+    };
+
+    // =====================================================
+    // LOCAL STORAGE PERSISTENCE
+    // =====================================================
+
+    // Load draft on mount
+    useEffect(() => {
+        const savedDraft = localStorage.getItem('resumeDraft');
+        if (savedDraft) {
+            try {
+                const parsed = JSON.parse(savedDraft);
+                // Backward compatibility: default new fields to empty string
+                setFormData({
+                    fullName: '',
+                    location: '',
+                    phone: '',
+                    email: '',
+                    linkedin: '',
+                    portfolio: '',
+                    ...parsed
+                });
+            } catch (e) {
+                console.error('Failed to load draft:', e);
+            }
+        }
+    }, []);
+
+    // Save draft when formData changes
+    useEffect(() => {
+        localStorage.setItem('resumeDraft', JSON.stringify(formData));
+    }, [formData]);
 
     // =====================================================
     // EDUCATION HANDLERS
@@ -149,6 +231,23 @@ function App() {
     };
 
     // =====================================================
+    // JOB DESCRIPTION AI HANDLER
+    // =====================================================
+
+    const handleJobDescriptionAI = async () => {
+        if (!formData.jobDescription.trim() || isRewritingJobDescription) return;
+        setIsRewritingJobDescription(true);
+        try {
+            const improved = await rewriteBullets(formData.jobDescription);
+            setFormData({ ...formData, jobDescription: improved });
+        } catch (err) {
+            console.warn('AI rewrite failed, keeping original text:', err);
+        } finally {
+            setIsRewritingJobDescription(false);
+        }
+    };
+
+    // =====================================================
     // FORM SUBMISSION HANDLER
     // =====================================================
 
@@ -221,9 +320,7 @@ function App() {
             });
 
             // Log success in development
-            if (IS_DEVELOPMENT) {
-                console.log('Resume generated successfully:', response);
-            }
+            console.log('Resume generated successfully:', response);
 
         } catch (error: unknown) {
             // Clear loading interval
@@ -244,9 +341,7 @@ function App() {
             setApiError(errorMessage);
 
             // Log error in development
-            if (IS_DEVELOPMENT) {
-                console.error('Resume generation failed:', error);
-            }
+            console.error('Resume generation failed:', error);
 
             // Re-enable form for retry
             setShowForm(true);
@@ -266,7 +361,13 @@ function App() {
         setFormErrors([]);
         setApiError(null);
         setFormData({
+            fullName: '',
             targetRole: '',
+            location: '',
+            phone: '',
+            email: '',
+            linkedin: '',
+            portfolio: '',
             experienceLevel: 'Student',
             skills: [],
             education: [{
@@ -288,6 +389,24 @@ function App() {
     // RENDER LOGIC
     // =====================================================
 
+
+
+    // Show auth loading
+    if (authLoading) {
+        return (
+            <div className="min-h-screen bg-white flex items-center justify-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            </div>
+        );
+    }
+
+    // Redirect to login if not authenticated
+    if (!user) {
+        return <Login />;
+    }
+
+
+
     // Show loading state during API call
     if (loadingPhase) {
         return <LoadingStateComponent currentState={loadingPhase} />;
@@ -298,7 +417,12 @@ function App() {
         return (
             <ResultsSection
                 result={result}
+                formData={formData}
                 onGenerateAnother={handleGenerateAnother}
+                isPremiumUser={isPremiumUser}
+                onPremiumUnlock={handlePremiumUnlock}
+                uid={user?.uid || ''}
+                email={user?.email || ''}
             />
         );
     }
@@ -309,6 +433,17 @@ function App() {
             {showForm && (
                 <>
                     <HeroSection />
+
+                    {/* Sign Out Button - Placed overlay for quick access */}
+                    <div className="fixed top-6 right-6 z-50">
+                        <button
+                            onClick={handleSignOut}
+                            className="flex items-center gap-2 px-4 py-2 bg-white/80 backdrop-blur-sm border border-gray-200 rounded-full text-sm font-medium text-gray-600 hover:bg-white hover:text-red-600 transition-all shadow-sm"
+                        >
+                            <LogOut size={16} />
+                            Sign Out
+                        </button>
+                    </div>
 
                     <div className="relative py-16 px-6 bg-gradient-to-b from-white to-gray-50">
                         <div className="max-w-4xl mx-auto">
@@ -336,15 +471,30 @@ function App() {
                             )}
 
                             <form onSubmit={handleSubmit} className="space-y-12">
-                                {/* Basic Information Section */}
+                                {/* Personal Information Section */}
                                 <section className="animate-fadeInUp">
                                     <div className="glass rounded-2xl p-10 border border-blue-100 shadow-lg">
-                                        <h2 className="text-2xl font-bold text-gray-900 mb-8">Basic Information</h2>
+                                        <h2 className="text-2xl font-bold text-gray-900 mb-8">Personal Information</h2>
 
                                         <div className="space-y-6">
                                             <div>
                                                 <label className="block text-sm font-semibold text-gray-700 mb-3">
-                                                    Target Role <span className="text-red-500">*</span>
+                                                    Full Name <span className="text-red-500">*</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={formData.fullName}
+                                                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                                                    placeholder="John Doe"
+                                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                                                    required
+                                                    disabled={loadingPhase !== null}
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-sm font-semibold text-gray-700 mb-3">
+                                                    Target Role / Job Title <span className="text-red-500">*</span>
                                                 </label>
                                                 <input
                                                     type="text"
@@ -357,6 +507,89 @@ function App() {
                                                 />
                                             </div>
 
+                                            <div>
+                                                <label className="block text-sm font-semibold text-gray-700 mb-3">
+                                                    Location (City, Country) <span className="text-red-500">*</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={formData.location}
+                                                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                                                    placeholder="New Delhi, India"
+                                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                                                    required
+                                                    disabled={loadingPhase !== null}
+                                                />
+                                            </div>
+
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                <div>
+                                                    <label className="block text-sm font-semibold text-gray-700 mb-3">
+                                                        Phone Number <span className="text-red-500">*</span>
+                                                    </label>
+                                                    <input
+                                                        type="tel"
+                                                        value={formData.phone}
+                                                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                                                        placeholder="+91 98765 43210"
+                                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                                                        required
+                                                        disabled={loadingPhase !== null}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-semibold text-gray-700 mb-3">
+                                                        Email Address <span className="text-red-500">*</span>
+                                                    </label>
+                                                    <input
+                                                        type="email"
+                                                        value={formData.email}
+                                                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                                        placeholder="john.doe@email.com"
+                                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                                                        required
+                                                        disabled={loadingPhase !== null}
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-sm font-semibold text-gray-700 mb-3">
+                                                    LinkedIn URL
+                                                </label>
+                                                <input
+                                                    type="url"
+                                                    value={formData.linkedin}
+                                                    onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
+                                                    placeholder="https://linkedin.com/in/johndoe"
+                                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                                                    disabled={loadingPhase !== null}
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-sm font-semibold text-gray-700 mb-3">
+                                                    GitHub / Portfolio URL
+                                                </label>
+                                                <input
+                                                    type="url"
+                                                    value={formData.portfolio}
+                                                    onChange={(e) => setFormData({ ...formData, portfolio: e.target.value })}
+                                                    placeholder="https://github.com/johndoe"
+                                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                                                    disabled={loadingPhase !== null}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+
+                                {/* Basic Information Section */}
+                                <section className="animate-fadeInUp" style={{ animationDelay: '50ms' }}>
+                                    <div className="glass rounded-2xl p-10 border border-blue-100 shadow-lg">
+                                        <h2 className="text-2xl font-bold text-gray-900 mb-8">Basic Information</h2>
+
+                                        <div className="space-y-6">
                                             <div>
                                                 <label className="block text-sm font-semibold text-gray-700 mb-3">
                                                     Experience Level <span className="text-red-500">*</span>
@@ -378,12 +611,10 @@ function App() {
                                                 <label className="block text-sm font-semibold text-gray-700 mb-3">
                                                     Skills <span className="text-red-500">*</span>
                                                 </label>
-                                                <TagInput
-                                                    tags={formData.skills}
+                                                <SkillSelector
+                                                    selectedSkills={formData.skills}
                                                     onChange={(skills) => setFormData({ ...formData, skills })}
-                                                    placeholder="React, JavaScript, Git"
                                                 />
-                                                <p className="mt-2 text-sm text-gray-500">Press Enter or comma to add a skill</p>
                                             </div>
                                         </div>
                                     </div>
@@ -490,7 +721,21 @@ function App() {
                                 {/* Job Description Section */}
                                 <section className="animate-fadeInUp" style={{ animationDelay: '400ms' }}>
                                     <div className="glass rounded-2xl p-10 border border-gray-200 shadow-lg">
-                                        <h2 className="text-2xl font-bold text-gray-900 mb-3">Job Description</h2>
+                                        <div className="flex items-center justify-between mb-3">
+                                            <h2 className="text-2xl font-bold text-gray-900">Job Description</h2>
+                                            <button
+                                                type="button"
+                                                onClick={handleJobDescriptionAI}
+                                                disabled={isRewritingJobDescription || !formData.jobDescription.trim()}
+                                                className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                            >
+                                                {isRewritingJobDescription ? (
+                                                    <><RefreshCw size={14} className="animate-spin" /> Improving...</>
+                                                ) : (
+                                                    <><Sparkles size={14} /> Improve Description with AI</>
+                                                )}
+                                            </button>
+                                        </div>
                                         <p className="text-sm text-gray-600 mb-6">
                                             Paste the full job description (used for ATS keyword extraction and role-specific optimization)
                                         </p>
@@ -520,6 +765,10 @@ function App() {
                     </div>
 
                     <FeatureHighlights />
+
+                    <footer className="text-center text-gray-400 text-sm py-6">
+                        © 2026 ResumeForge • Built for job seekers
+                    </footer>
                 </>
             )}
         </div>

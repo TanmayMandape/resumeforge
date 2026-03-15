@@ -1,7 +1,9 @@
 // Paste your ProjectBlock code here
-import { Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Trash2, Sparkles, RefreshCw } from 'lucide-react';
 import { Project } from '../types';
 import TagInput from './TagInput';
+import { rewriteBullets } from '../services/aiService';
 
 interface ProjectBlockProps {
     project: Project;
@@ -10,6 +12,21 @@ interface ProjectBlockProps {
 }
 
 export default function ProjectBlock({ project, onChange, onRemove }: ProjectBlockProps) {
+    const [isRewriting, setIsRewriting] = useState(false);
+
+    const handleAIRewrite = async () => {
+        if (!project.highlights.trim() || isRewriting) return;
+        setIsRewriting(true);
+        try {
+            const improved = await rewriteBullets(project.highlights);
+            onChange({ ...project, highlights: improved });
+        } catch (err) {
+            console.warn('AI rewrite failed, keeping original text:', err);
+        } finally {
+            setIsRewriting(false);
+        }
+    };
+
     return (
         <div className="border border-gray-200 rounded p-4 bg-gray-50">
             <div className="flex justify-between items-start mb-4">
@@ -64,13 +81,27 @@ export default function ProjectBlock({ project, onChange, onRemove }: ProjectBlo
                 </div>
 
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Highlights (one per line, include metrics)
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                        <label className="block text-sm font-medium text-gray-700">
+                            Highlights (one per line, include metrics)
+                        </label>
+                        <button
+                            type="button"
+                            onClick={handleAIRewrite}
+                            disabled={isRewriting || !project.highlights.trim()}
+                            className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {isRewriting ? (
+                                <><RefreshCw size={12} className="animate-spin" /> Improving...</>
+                            ) : (
+                                <><Sparkles size={12} /> Improve with AI</>
+                            )}
+                        </button>
+                    </div>
                     <textarea
                         value={project.highlights}
                         onChange={(e) => onChange({ ...project, highlights: e.target.value })}
-                        placeholder="Improved page load time by 40%&#10;Implemented secure payment gateway&#10;Designed responsive UI for mobile devices"
+                        placeholder={"Improved page load time by 40%\nImplemented secure payment gateway\nDesigned responsive UI for mobile devices"}
                         rows={4}
                         className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-gray-400 resize-none"
                     />

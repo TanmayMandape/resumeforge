@@ -1,98 +1,51 @@
-/**
- * Resume API Service
- * 
- * Handles all communication with the FastAPI backend for resume generation.
- */
-
-import { GENERATE_RESUME_ENDPOINT, REQUEST_TIMEOUT } from '../config/api';
-import { ResumeFormData, BackendResumeResponse, ApiError } from '../types';
+import { ResumeFormData, BackendResumeResponse } from "../types";
+import ResumeEngine from "../logic/ats-engine";
+import { auth } from "../firebase";
 
 /**
- * Transforms frontend form data to match backend API schema
+ * Client-side validation
  */
-function transformFormDataToRequest(formData: ResumeFormData): object {
-    return {
-        targetRole: formData.targetRole.trim(),
-        experienceLevel: formData.experienceLevel.toLowerCase().trim(),
-        skills: formData.skills.filter(skill => skill.trim().length > 0),
-        education: formData.education
-            .filter(edu => edu.degree.trim() && edu.institution.trim())
-            .map(edu => ({
-                degree: edu.degree.trim(),
-                institution: edu.institution.trim(),
-                graduationYear: edu.graduationYear.trim() || new Date().getFullYear().toString(),
-                gpa: edu.gpa?.trim() || undefined
-            })),
-        projects: formData.projects
-            .filter(project => project.name.trim() && project.description.trim())
-            .map(project => ({
-                name: project.name.trim(),
-                description: project.description.trim(),
-                techStack: project.techStack.filter(tech => tech.trim().length > 0),
-                highlights: project.highlights
-                    ? project.highlights.split('\n').map(h => h.trim()).filter(h => h.length > 0)
-                    : []
-            })),
-        experience: formData.experience
-            .filter(exp => exp.role.trim() && exp.organization.trim())
-            .map(exp => ({
-                role: exp.role.trim(),
-                organization: exp.organization.trim(),
-                duration: exp.duration.trim(),
-                contributions: exp.contributions
-                    ? exp.contributions.split('\n').map(c => c.trim()).filter(c => c.length > 0)
-                    : []
-            })),
-        jobDescription: formData.jobDescription?.trim() || ''
-    };
-}
-
 export function validateFormData(formData: ResumeFormData): string[] {
     const errors: string[] = [];
-    if (!formData.targetRole?.trim()) errors.push('Target role is required');
-    if (!formData.experienceLevel?.trim()) errors.push('Experience level is required');
-    if (formData.skills.filter(s => s.trim()).length === 0) errors.push('At least one skill is required');
-    const validEdu = formData.education.filter(e => e.degree.trim() && e.institution.trim());
-    if (validEdu.length === 0) errors.push('At least one education entry is required');
+    if (!formData.fullName?.trim()) errors.push("Full name is required");
+    if (!formData.targetRole?.trim()) errors.push("Target role is required");
+    if (!formData.location?.trim()) errors.push("Location is required");
+    if (!formData.phone?.trim()) {
+        errors.push("Phone number is required");
+    } else if (!/^[\d\s+\-()]+$/.test(formData.phone.trim())) {
+        errors.push("Phone number must contain only digits, spaces, +, -, or parentheses");
+    }
+    if (!formData.email?.trim()) {
+        errors.push("Email address is required");
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+        errors.push("Please enter a valid email address");
+    }
+    if (!formData.experienceLevel?.trim()) errors.push("Experience level is required");
+    if (formData.skills.filter(s => s.trim()).length === 0) errors.push("At least one skill is required");
+    const validEducation = formData.education.filter(e => e.degree.trim() && e.institution.trim());
+    if (validEducation.length === 0) errors.push("At least one education entry is required");
     return errors;
 }
 
+/**
+ * Generate Resume (Local Engine)
+ * 
+ * Simulated latency of 1s to maintain UI feel
+ */
 export async function generateResume(formData: ResumeFormData): Promise<BackendResumeResponse> {
-    const requestBody = transformFormDataToRequest(formData);
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
-
-    try {
-        const response = await fetch(GENERATE_RESUME_ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(requestBody),
-            signal: controller.signal
-        });
-
-        clearTimeout(timeoutId);
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw {
-                status: response.status,
-                message: data.message || data.error || 'Generation failed',
-                errors: data.errors || []
-            } as ApiError;
-        }
-
-        return data as BackendResumeResponse;
-    } catch (error) {
-        clearTimeout(timeoutId);
-        if (error instanceof Error && error.name === 'AbortError') {
-            throw { status: 408, message: 'Request timed out', errors: [] } as ApiError;
-        }
-        throw error;
+    if (!auth.currentUser) {
+        throw new Error("User must be logged in to generate a resume");
     }
+
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            const result = ResumeEngine.run(formData);
+            resolve(result as BackendResumeResponse);
+        }, 1000);
+    });
 }
 
 export default {
     generateResume,
     validateFormData
 };
-

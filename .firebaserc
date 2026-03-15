@@ -1,9 +1,16 @@
 {
   "projects": {
-    "default": "resumeforge-14301",
-    "hosting": "resumeforge-co",
-    "core": "resumebuilder-bca38"
+    "core": "resumeforge-14301",
+    "default": "resumeforge-14301"
   },
-  "targets": {},
+  "targets": {
+    "resumeforge-14301": {
+      "hosting": {
+        "main": [
+          "resumeforge-co"
+        ]
+      }
+    }
+  },
   "etags": {}
 }
